@@ -39,8 +39,9 @@ The app is also installable on a phone as a progressive web app.
 
 ### Prerequisites
 
-- Node.js 22.13 or later, with npm. The repo doesn't pin a version. This minimum
-  satisfies the `engines` fields of the installed packages.
+- Node.js 22.13 or later on the 22.x line, or Node.js 24 or later, with npm. The
+  repo doesn't pin a version. These versions satisfy the `engines` fields of the
+  installed packages.
 - Git.
 - A PostgreSQL database, such as a free [Neon](https://neon.tech) project or a
   local server. For Neon, use the direct connection string, not the `-pooler`
@@ -116,8 +117,9 @@ and `ENABLE_BANKING_PRIVATE_KEY_B64` are needed only to link a bank account.
 - `npm run typecheck`: check types with TypeScript, without emitting files.
 - `npm run lint`: run ESLint.
 - `postinstall`: generate the Prisma client. npm runs it after `npm install`.
-- `vercel-build`: apply database migrations, then build. Vercel uses it, so
-  don't run it locally against a database you care about.
+- `vercel-build`: mark the initial migration as applied (ignoring failure),
+  apply pending migrations, then build. Vercel uses it, so don't run it locally
+  against a database you care about.
 
 ## Project layout
 
