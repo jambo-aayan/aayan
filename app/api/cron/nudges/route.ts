@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { runNudgeEvaluation } from "@/lib/nudges/data";
 import type { NudgeRunKind } from "@/lib/nudges/eligibility";
@@ -7,6 +8,14 @@ const RUN_KINDS: Record<string, NudgeRunKind> = {
   evening: "EVENING",
   "weekly-review": "WEEKLY_REVIEW",
 };
+
+function isAuthorized(authHeader: string | null, secret: string): boolean {
+  if (!authHeader) return false;
+  const expected = Buffer.from(`Bearer ${secret}`, "utf8");
+  const actual = Buffer.from(authHeader, "utf8");
+  if (actual.length !== expected.length) return false;
+  return timingSafeEqual(actual, expected);
+}
 
 /**
  * The Nudges eligibility engine's actual trigger. Vercel Cron (see
@@ -25,10 +34,13 @@ const RUN_KINDS: Record<string, NudgeRunKind> = {
  * package.json's `vercel-build` script).
  */
 export async function GET(req: NextRequest) {
-  const secret = process.env.CRON_SECRET;
-  if (secret) {
-    const auth = req.headers.get("authorization");
-    if (auth !== `Bearer ${secret}`) return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+  const secret = process.env.CRON_SECRET?.trim();
+  if (!secret) {
+    if (process.env.NODE_ENV === "production") {
+      return NextResponse.json({ ok: false, error: "CRON_SECRET is not configured" }, { status: 500 });
+    }
+  } else if (!isAuthorized(req.headers.get("authorization"), secret)) {
+    return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
   }
 
   const run = req.nextUrl.searchParams.get("run") ?? "";
